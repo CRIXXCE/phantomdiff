@@ -13,13 +13,12 @@ Runs on pure Python 3 standard library. No `pip install` required.
 
 ## Quick Start
 ```bash
-python phantomdiff.py path/to/your/file.csv
-```
 # Scan a file
 python phantomdiff.py path/to/your/file.csv
 
 # Auto-sanitize invisible characters (creates a .bak backup)
 python phantomdiff.py path/to/your/file.csv --fix
+```
 
 ## Roadmap
 - [ ] Recursive directory scanning
