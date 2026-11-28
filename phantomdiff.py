@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-PhantomDiff - Forensic detector for invisible characters, homoglyphs,
-and silent encoding anomalies in code and data files.
+PhantomDiff - Forensic detector and auto-sanitizer for invisible characters,
+homoglyphs, and silent encoding anomalies in code and data files.
 """
 
+import argparse
+import shutil
 import sys
 import unicodedata
 from pathlib import Path
@@ -17,22 +19,22 @@ INVISIBLE_CHARS = {
     "\u00a0": "NO-BREAK SPACE",
 }
 
-def scan_file(filepath: Path):
+def scan_file(filepath: Path, fix: bool = False):
     findings = []
     try:
         raw = filepath.read_bytes()
     except Exception as e:
         print(f"[ERROR] Cannot read {filepath}: {e}")
-        return
+        sys.exit(1)
 
-    # Check mixed line endings
-    if b"\r\n" in raw and b"\n" in raw.replace(b"\r\n", b""):
-        findings.append(("FILE", 0, "Mixed CRLF and LF line endings detected"))
+    has_mixed_eol = b"\r\n" in raw and b"\n" in raw.replace(b"\r\n", b"")
+    if has_mixed_eol:
+        findings.append(("FILE", "EOL", "Mixed CRLF and LF line endings detected"))
 
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        findings.append(("FILE", 0, "Non-UTF-8 encoding detected (potential silent corruption)"))
+        findings.append(("FILE", "ENC", "Non-UTF-8 encoding detected (potential silent corruption)"))
         text = raw.decode("latin-1", errors="replace")
 
     for line_num, line in enumerate(text.splitlines(), start=1):
@@ -46,13 +48,38 @@ def scan_file(filepath: Path):
 
     if not findings:
         print(f"[CLEAN] {filepath}: No invisible anomalies detected.")
-    else:
-        print(f"[ALERT] {filepath}: {len(findings)} anomaly(ies) found:")
-        for loc, code, desc in findings:
-            print(f"  - {loc} [{code}]: {desc}")
+        return
+
+    print(f"[ALERT] {filepath}: {len(findings)} anomaly(ies) found:")
+    for loc, code, desc in findings:
+        print(f"  - {loc} [{code}]: {desc}")
+
+    if fix:
+        backup_path = filepath.with_suffix(filepath.suffix + ".bak")
+        shutil.copy2(filepath, backup_path)
+
+        sanitized = text.replace("\r\n", "\n").replace("\r", "\n")
+        sanitized = sanitized.replace("\u00a0", " ")
+        for ch in INVISIBLE_CHARS:
+            if ch != "\u00a0":
+                sanitized = sanitized.replace(ch, "")
+
+        filepath.write_text(sanitized, encoding="utf-8", newline="\n")
+        print(f"[FIXED] Sanitized {filepath} (backup saved to {backup_path.name}).")
+        print("  Note: Homoglyphs were reported only and require manual review.")
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Forensic CLI detector and sanitizer for invisible anomalies in code and datasets."
+    )
+    parser.add_argument("file", type=Path, help="Path to the file to scan")
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Auto-sanitize invisible characters and normalize line endings (creates a .bak backup)",
+    )
+    args = parser.parse_args()
+    scan_file(args.file, fix=args.fix)
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python phantomdiff.py <file_path>")
-        sys.exit(1)
-    scan_file(Path(sys.argv[1]))
+    main()
