@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phantomdiff"
+version = "0.1.0"
+description = "Forensic CLI detector and sanitizer for invisible characters, homoglyphs, and silent encoding anomalies."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["security", "cli", "forensics", "unicode", "homoglyph", "trojan-source"]
+
+[project.scripts]
+phantomdiff = "phantomdiff:main"
