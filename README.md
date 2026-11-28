@@ -15,11 +15,16 @@ Runs on pure Python 3 standard library. No `pip install` required.
 ```bash
 python phantomdiff.py path/to/your/file.csv
 ```
+# Scan a file
+python phantomdiff.py path/to/your/file.csv
+
+# Auto-sanitize invisible characters (creates a .bak backup)
+python phantomdiff.py path/to/your/file.csv --fix
 
 ## Roadmap
 - [ ] Recursive directory scanning
 - [ ] GitHub Action integration for CI/CD PR checks
-- [ ] Auto-sanitizer mode (`--fix`)
+- [x] Auto-sanitizer mode (`--fix`)
 
 ## Contributing
 Pull requests are welcome! Check the open issues or propose a new anomaly rule.
